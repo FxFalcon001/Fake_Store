@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Voltage Store — Catálogo interactivo con carrito</title>
+<meta name="description" content="Tienda web que consume la FakeStore API: busca, filtra, ordena productos y guarda tu carrito en el navegador." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <span class="brand__mark">VS</span>
+        <div>
+          <h1 class="brand__name">VOLTAGE<span>_STORE</span></h1>
+          <p class="brand__sub">GADGET TERMINAL · v2.4</p>
+        </div>
+      </div>
+      <div class="status-group">
+        <div class="chip chip--api"><span id="api-dot" class="dot"></span><span class="mono">API <b id="api-state">ONLINE</b></span></div>
+        <button id="cart-button" class="cart-btn" type="button" aria-label="Abrir carrito" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+          <span class="mono" id="cart-total-top">$0.00</span>
+          <span class="cart-btn__badge mono" id="cart-count">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="console">
+      <div class="panel">
+        <div class="panel__head"><span class="mono muted">CONTROL</span><span class="mono signal" id="records">0 RECORDS</span></div>
+        <div class="panel__body">
+          <div class="search">
+            <span class="signal mono">/</span>
+            <label class="sr-only" for="search">Buscar productos</label>
+            <input id="search" type="text" placeholder="buscar por nombre o descripción…" />
+          </div>
+          <div class="cats">
+            <span class="mono muted field-label">CATEGORY</span>
+            <div class="cats__list" id="category-list" role="group" aria-label="Filtrar por categoría"></div>
+          </div>
+          <div class="controls controls--single">
+            <div>
+              <label class="mono muted field-label" for="sort">SORT</label>
+              <select id="sort">
+                <option value="recommended">recommended</option>
+                <option value="price-asc">price: low → high</option>
+                <option value="price-desc">price: high → low</option>
+                <option value="name-asc">name: a → z</option>
+                <option value="name-desc">name: z → a</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="feedback" class="feedback" hidden></div>
+      <div id="grid" class="grid" aria-live="polite"></div>
+      <p class="mono muted showing" id="showing"></p>
+    </section>
+
+  </main>
+
+  <div id="overlay" class="overlay" hidden></div>
+
+  <aside id="cart-drawer" class="drawer" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Carrito de compras">
+    <div class="drawer__head">
+      <span class="mono strong" id="cart-title">CART // 00</span>
+      <button id="close-cart" class="icon-btn" type="button" aria-label="Cerrar carrito">✕</button>
+    </div>
+    <div id="cart-items" class="cart-items"></div>
+    <div class="totals">
+      <div class="totals__row mono muted"><span>SUBTOTAL</span><span id="subtotal">$0.00</span></div>
+      <div class="totals__row mono muted"><span>SHIPPING</span><span>$0.00</span></div>
+      <div class="totals__row totals__row--main"><span class="mono">TOTAL</span><span class="mono total" id="total">$0.00</span></div>
+      <button id="checkout" class="btn-primary mono" disabled>PROCEED TO CHECKOUT</button>
+      <button id="clear-cart" class="btn-ghost mono" disabled>VACIAR CARRITO</button>
+    </div>
+  </aside>
+
+  <div id="checkout-modal" class="modal" hidden role="dialog" aria-modal="true" aria-label="Checkout">
+    <div class="modal__card">
+      <div class="modal__head">
+        <span class="mono strong">CHECKOUT</span>
+        <button id="close-checkout" class="icon-btn" type="button" aria-label="Close checkout">✕</button>
+      </div>
+
+      <form id="checkout-form" class="modal__body" novalidate>
+        <p class="mono muted step-label">STEP 1 · SHIPPING DETAILS</p>
+        <div class="field"><label class="mono muted" for="co-name">Full name</label><input id="co-name" name="name" type="text" required placeholder="Jane Doe" /></div>
+        <div class="field"><label class="mono muted" for="co-email">Email</label><input id="co-email" name="email" type="email" required placeholder="jane@example.com" /></div>
+        <div class="field"><label class="mono muted" for="co-address">Shipping address</label><input id="co-address" name="address" type="text" required placeholder="742 Evergreen Terrace, Springfield" /></div>
+        <div class="controls">
+          <div class="field"><label class="mono muted" for="co-city">City</label><input id="co-city" name="city" type="text" required placeholder="Springfield" /></div>
+          <div class="field"><label class="mono muted" for="co-zip">ZIP code</label><input id="co-zip" name="zip" type="text" required placeholder="49007" /></div>
+        </div>
+        <p class="mono muted step-label">STEP 2 · PAYMENT (SIMULATION)</p>
+        <div class="field"><label class="mono muted" for="co-card">Card number</label><input id="co-card" name="card" type="text" inputmode="numeric" required placeholder="4242 4242 4242 4242" maxlength="19" /></div>
+        <div class="controls">
+          <div class="field"><label class="mono muted" for="co-exp">Expiry</label><input id="co-exp" name="exp" type="text" required placeholder="12/29" maxlength="5" /></div>
+          <div class="field"><label class="mono muted" for="co-cvc">CVC</label><input id="co-cvc" name="cvc" type="text" required placeholder="123" maxlength="4" /></div>
+        </div>
+
+        <div class="summary">
+          <p class="mono muted step-label">ORDER SUMMARY</p>
+          <div id="checkout-summary" class="summary__lines"></div>
+          <div class="totals__row totals__row--main"><span class="mono">TOTAL</span><span class="mono total" id="checkout-total">$0.00</span></div>
+        </div>
+
+        <p id="checkout-error" class="form-error mono" hidden></p>
+        <button type="submit" id="place-order" class="btn-primary mono">PLACE ORDER</button>
+        <p class="mono muted disclaimer">Demo checkout — no real payment is processed.</p>
+      </form>
+
+      <div id="order-success" class="success" hidden>
+        <div class="success__mark">✓</div>
+        <h2 class="success__title">Order confirmed</h2>
+        <p class="success__text mono">Thank you, <span id="success-name">customer</span>. Your order <b id="order-id">#000000</b> for <b id="order-total">$0.00</b> has been placed.</p>
+        <p class="success__text mono muted">A confirmation email was sent to <span id="success-email">you</span>. Estimated delivery: 3–5 business days.</p>
+        <button id="continue-shopping" class="btn-primary mono" type="button">CONTINUE SHOPPING</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
